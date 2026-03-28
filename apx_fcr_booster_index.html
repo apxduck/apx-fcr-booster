@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APX Labs — FCR Booster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   RESET + VARIABLES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:    #020408;
+  --bg2:   #060d18;
+  --card:  #05101c;
+  --c:     #00e0ff;
+  --c2:    #ff4d00;
+  --w:     #ddeeff;
+  --g:     #2e4055;
+  --gl:    #6a8ca0;
+  --border: rgba(0,224,255,0.13);
+  --border-o: rgba(255,77,0,0.2);
+
+  --ts:  clamp(2rem,   5.5vw, 6rem);
+  --hs:  clamp(3rem,   9vw,  11rem);
+  --ms:  clamp(5rem,  16vw,  20rem);
+  --h3:  clamp(1rem,  2.2vw,  1.6rem);
+  --bs:  clamp(0.72rem,1.25vw,1rem);
+  --ss:  clamp(0.58rem,0.85vw,0.75rem);
+  --p:   clamp(2rem,   5vw,  5.5rem);
+  --gap: clamp(0.7rem, 1.5vw, 1.5rem);
+}
+
+/* ============================================================
+   VIEWPORT BASE (MANDATORY)
+   ============================================================ */
+html, body { height: 100%; overflow-x: hidden; }
+html {
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--w);
+}
+.slide {
+  width: 100vw; height: 100vh; height: 100dvh;
+  overflow: hidden; scroll-snap-align: start;
+  display: flex; flex-direction: column;
+  position: relative;
+  --mx: 50%; --my: 50%;
+}
+
+/* RESPONSIVE SCALING */
+@media (max-height: 700px) {
+  :root { --p: clamp(1rem,3vw,2.5rem); --ts: clamp(1.5rem,4vw,3.5rem); --h3: clamp(0.9rem,1.8vw,1.3rem); }
+}
+@media (max-height: 600px) {
+  :root { --p: clamp(0.8rem,2vw,1.5rem); --ts: clamp(1.2rem,3.5vw,2.5rem); --bs: clamp(0.65rem,1vw,0.85rem); }
+  .nav-dots { display: none; }
+}
+@media (max-height: 500px) {
+  :root { --p: clamp(0.6rem,1.5vw,1rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ============================================================
+   GLOBAL ATMOSPHERE
+   ============================================================ */
+/* Noise grain overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 9990; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  opacity: 0.028;
+}
+
+/* Mouse radial glow on slides */
+.slide::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle 420px at var(--mx) var(--my), rgba(0,224,255,0.045), transparent 70%);
+  transition: background 0.1s;
+}
+
+/* ============================================================
+   UI CHROME
+   ============================================================ */
+/* Progress bar */
+#bar {
+  position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 9000;
+  background: linear-gradient(90deg, var(--c) 0%, rgba(0,224,255,0.3) 100%);
+  box-shadow: 0 0 12px rgba(0,224,255,0.7);
+  transition: width 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* Nav dots */
+.nav-dots {
+  position: fixed; right: clamp(1rem,2.5vw,2rem); top: 50%;
+  transform: translateY(-50%); z-index: 8000;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.nav-dots a {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: rgba(255,255,255,0.15); display: block;
+  transition: all 0.3s; text-decoration: none;
+}
+.nav-dots a.active {
+  background: var(--c); height: 22px; border-radius: 3px;
+  box-shadow: 0 0 8px rgba(0,224,255,0.8);
+}
+.nav-dots a:hover { background: rgba(0,224,255,0.55); }
+
+/* Slide counter */
+.sn {
+  position: absolute; bottom: clamp(1rem,2vw,1.6rem); right: clamp(1.5rem,3vw,2.5rem);
+  font-family: 'Space Mono', monospace; font-size: var(--ss);
+  color: var(--g); letter-spacing: 0.1em; z-index: 10;
+}
+
+/* ============================================================
+   REUSABLE ELEMENTS
+   ============================================================ */
+/* Tag label */
+.tag {
+  display: inline-flex; align-items: center; gap: 0.5em;
+  font-family: 'Space Mono', monospace; font-size: var(--ss);
+  color: var(--c); letter-spacing: 0.14em; text-transform: uppercase;
+  border: 1px solid rgba(0,224,255,0.22); padding: 0.3em 0.9em;
+  border-radius: 1px; background: rgba(0,224,255,0.04);
+}
+.tag::before { content: '//'; opacity: 0.4; font-size: 0.85em; }
+.tag-o { color: var(--c2); border-color: var(--border-o); background: rgba(255,77,0,0.04); }
+.tag-o::before { color: var(--c2); }
+
+/* Ghost large bg number */
+.ghost {
+  position: absolute; right: -0.04em; bottom: -0.08em;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(12rem, 30vw, 36rem);
+  line-height: 1; color: rgba(255,255,255,0.017);
+  pointer-events: none; user-select: none; z-index: 0;
+}
+
+/* Grid background */
+.gb {
+  background-image:
+    linear-gradient(rgba(0,224,255,0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,224,255,0.032) 1px, transparent 1px);
+  background-size: clamp(28px,4.5vw,52px) clamp(28px,4.5vw,52px);
+}
+/* Vignette on top of grid */
+.gbv::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(ellipse 85% 85% at 50% 50%, transparent 25%, var(--bg) 100%);
+}
+
+/* Accent line (animates in) */
+.aline {
+  height: 1px; transform-origin: left;
+  background: linear-gradient(90deg, var(--c), transparent);
+}
+.active .aline { animation: lineGrow 0.75s cubic-bezier(0.4,0,0.2,1) 0.25s both; }
+.aline-o { background: linear-gradient(90deg, var(--c2), transparent); }
+
+/* ============================================================
+   KEYFRAME ANIMATIONS
+   ============================================================ */
+@keyframes fadeUp    { from { opacity:0; transform:translateY(26px);  } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeIn    { from { opacity:0; } to { opacity:1; } }
+@keyframes lineGrow  { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes scan      { 0%{top:-1px;opacity:.85} 100%{top:101%;opacity:0} }
+@keyframes blink     { 0%,100%{opacity:1} 49%{opacity:1} 50%{opacity:0} 99%{opacity:0} }
+
+@keyframes glowC {
+  0%,100%{ text-shadow:0 0 18px rgba(0,224,255,.4),0 0 40px rgba(0,224,255,.12); }
+  50%   { text-shadow:0 0 35px rgba(0,224,255,.9),0 0 80px rgba(0,224,255,.28),0 0 130px rgba(0,224,255,.08); }
+}
+@keyframes glowO {
+  0%,100%{ text-shadow:0 0 18px rgba(255,77,0,.4); }
+  50%   { text-shadow:0 0 35px rgba(255,77,0,.9),0 0 80px rgba(255,77,0,.3); }
+}
+@keyframes pulse {
+  0%,100%{ box-shadow:0 0 0 0 rgba(0,224,255,.4); }
+  50%    { box-shadow:0 0 0 9px rgba(0,224,255,0); }
+}
+@keyframes glitch {
+  0%,88%,100%{ clip-path:inset(0 0 100% 0); transform:translate(0); }
+  90%{ clip-path:inset(12% 0 65% 0); transform:translate(-4px,0); color:var(--c); }
+  92%{ clip-path:inset(55% 0 18% 0); transform:translate(4px,0);  color:var(--c2); }
+  94%{ clip-path:inset(28% 0 42% 0); transform:translate(-2px,0); color:var(--c); }
+  96%{ clip-path:inset(0 0 100% 0); }
+}
+@keyframes float {
+  0%,100%{ transform:translateY(0); }
+  50%    { transform:translateY(-6px); }
+}
+
+/* ============================================================
+   REVEAL SYSTEM
+   ============================================================ */
+.rev { opacity: 0; }
+.active .r1  { animation: fadeUp 0.6s cubic-bezier(0.2,0,0,1) 0.05s forwards; }
+.active .r2  { animation: fadeUp 0.6s cubic-bezier(0.2,0,0,1) 0.18s forwards; }
+.active .r3  { animation: fadeUp 0.6s cubic-bezier(0.2,0,0,1) 0.31s forwards; }
+.active .r4  { animation: fadeUp 0.6s cubic-bezier(0.2,0,0,1) 0.44s forwards; }
+.active .r5  { animation: fadeUp 0.6s cubic-bezier(0.2,0,0,1) 0.57s forwards; }
+.active .r6  { animation: fadeUp 0.6s cubic-bezier(0.2,0,0,1) 0.70s forwards; }
+.active .ri  { animation: fadeIn 0.8s ease 0.08s forwards; }
+
+/* ============================================================
+   SCAN LINE (per-slide)
+   ============================================================ */
+.scan {
+  position: absolute; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--c), transparent);
+  box-shadow: 0 0 10px rgba(0,224,255,0.6);
+  top:-1px; z-index:5; pointer-events:none; opacity:0;
+}
+.scan-o {
+  background: linear-gradient(90deg, transparent, var(--c2), transparent);
+  box-shadow: 0 0 10px rgba(255,77,0,0.6);
+}
+.active .scan { animation: scan 1.3s ease-out 0.04s forwards; }
+
+/* ============================================================
+   GLITCH TEXT HELPER
+   ============================================================ */
+.gt { position:relative; display:inline-block; }
+.gt::before {
+  content: attr(data-g); position:absolute; top:0; left:0;
+  width:100%; font-family:inherit; font-size:inherit; font-weight:inherit;
+  color:inherit; animation: glitch 8s 1.5s infinite;
+}
+
+/* ============================================================
+   SLIDE 1 — THE HOOK
+   ============================================================ */
+#s1 {
+  justify-content: center; align-items: center; text-align: center;
+  overflow: hidden;
+}
+#s1 .corner-badge {
+  position: absolute; top: var(--p); left: var(--p);
+  display: flex; align-items: center; gap: 0.7em; z-index: 10;
+}
+#s1 .apx-name {
+  font-family: 'Space Mono', monospace; font-size: var(--ss);
+  color: var(--gl); letter-spacing: 0.18em;
+}
+#s1 .apx-name b { color: var(--c); font-weight: 700; }
+.s1-pretext {
+  font-family: 'Space Mono', monospace; font-size: var(--ss);
+  color: var(--g); letter-spacing: 0.2em; text-transform: uppercase;
+  margin-bottom: clamp(0.5rem,1.5vw,1.2rem);
+}
+.s1-hero {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(3.5rem, 11vw, 13rem);
+  line-height: 0.88; letter-spacing: 0.015em;
+  position: relative; z-index: 3;
+}
+.s1-hero .dim { color: rgba(255,255,255,0.16); display: block; }
+.s1-hero .lit {
+  color: var(--c); display: block;
+  animation: glowC 4s ease-in-out 1.5s infinite;
+}
+.s1-divider {
+  height: 1px; max-width: min(380px,55vw); margin: clamp(0.7rem,2vw,1.5rem) auto;
+  background: linear-gradient(90deg, transparent, var(--c), transparent);
+}
+.s1-sub {
+  font-size: var(--bs); color: var(--gl); font-weight: 400;
+  max-width: min(520px,78vw); margin: 0 auto;
+  line-height: 1.6;
+}
+.s1-scroll {
+  position: absolute; bottom: clamp(1.5rem,3vw,2.5rem); left: 50%;
+  transform: translateX(-50%); z-index: 10;
+  display: flex; flex-direction: column; align-items: center; gap: 0.5em;
+  font-family: 'Space Mono', monospace; font-size: var(--ss);
+  color: var(--g); letter-spacing: 0.15em;
+}
+.s1-arrow {
+  width: 14px; height: 14px;
+  border-right: 1px solid var(--c); border-bottom: 1px solid var(--c);
+  transform: rotate(45deg);
+  animation: float 2s ease-in-out infinite;
+}
+/* Big ambient glow behind hero text */
+#s1 .ambient {
+  position: absolute; width: 60vw; height: 60vw; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,224,255,0.05) 0%, transparent 70%);
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  z-index: 0; pointer-events: none;
+}
+
+/* ============================================================
+   SLIDE 2 — THE PROBLEM
+   ============================================================ */
+#s2 { background: linear-gradient(145deg, #0a0304 0%, var(--bg) 60%); }
+#s2 .bot-line {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--c2), transparent);
+  box-shadow: 0 0 10px rgba(255,77,0,0.5);
+}
+.s2-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem,4vw,4.5rem);
+  padding: var(--p); align-items: center;
+  height: 100%; position: relative; z-index: 3;
+}
+.s2-hero {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(3rem, 7vw, 9rem);
+  line-height: 0.88; letter-spacing: 0.015em;
+}
+.s2-hero .dim { color: rgba(255,255,255,0.18); }
+.s2-hero .gone { color: var(--c2); animation: glowO 3.5s 1s ease-in-out infinite; }
+.s2-facts { display: flex; flex-direction: column; gap: var(--gap); }
+.s2-fact {
+  border-left: 2px solid var(--c2);
+  padding-left: clamp(0.8rem,1.5vw,1.3rem);
+}
+.s2-fn { font-family: 'Space Mono',monospace; font-size:var(--ss); color:rgba(255,77,0,0.55); letter-spacing:0.1em; margin-bottom:0.3em; }
+.s2-ft { font-size:var(--bs); color:var(--gl); line-height:1.5; }
+.s2-ft strong { color:var(--w); font-weight:600; }
+
+/* ============================================================
+   SLIDE 3 — $0 (BIG MOMENT)
+   ============================================================ */
+#s3 { justify-content:center; align-items:center; text-align:center; }
+.s3-bg {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(15rem,55vw,75rem);
+  line-height:1; color:rgba(0,224,255,0.022);
+  pointer-events:none; user-select:none; z-index:0; overflow:hidden;
+}
+.s3-mega {
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(7rem,22vw,26rem);
+  line-height:0.85; color:var(--c); letter-spacing:-0.02em;
+  animation: glowC 3s ease-in-out infinite;
+  position:relative; z-index:3;
+}
+.s3-label {
+  font-size: clamp(1rem,2.5vw,2.2rem);
+  color:var(--gl); font-weight:300; letter-spacing:0.06em;
+  max-width:min(580px,80vw); margin: clamp(0.4rem,1vw,0.8rem) auto 0;
+  position:relative; z-index:3;
+}
+.s3-label strong { color:var(--w); font-weight:600; }
+.s3-mono {
+  font-family:'Space Mono',monospace; font-size:var(--ss);
+  color:var(--g); letter-spacing:0.14em; text-transform:uppercase;
+  margin-top: clamp(1rem,3vw,2.5rem); position:relative; z-index:3;
+}
+
+/* ============================================================
+   SLIDE 4 — THE MACHINE
+   ============================================================ */
+#s4 {}
+.s4-wrap {
+  padding:var(--p); height:100%;
+  display:flex; flex-direction:column; position:relative; z-index:3;
+}
+.s4-hd { margin-bottom: clamp(0.4rem,1vw,0.8rem); }
+.s4-title {
+  font-family:'Bebas Neue',sans-serif; font-size:var(--ts);
+  color:var(--w); line-height:1; margin-bottom:clamp(0.2rem,0.5vw,0.4rem);
+}
+.s4-sub { font-size:var(--bs); color:var(--gl); margin-bottom: clamp(0.8rem,2vw,1.8rem); }
+.steps {
+  display:grid; grid-template-columns:repeat(4,1fr);
+  gap:var(--gap); flex:1; max-height:min(64vh,500px);
+}
+.step {
+  background:var(--card); border:1px solid var(--border);
+  border-top:2px solid var(--c);
+  border-radius:2px; padding: clamp(1rem,2vw,1.8rem);
+  display:flex; flex-direction:column; position:relative; overflow:hidden;
+  transition:border-color .3s, background .3s, transform .3s;
+  transform-style:preserve-3d;
+}
+.step:hover { background:#081420; border-color:rgba(0,224,255,.35); }
+.step-n {
+  position:absolute; bottom:0.1em; right:0.2em;
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(3.5rem,5.5vw,6rem); line-height:1;
+  color:rgba(0,224,255,.07); pointer-events:none;
+}
+.step-icon {
+  width: clamp(28px,3.2vw,38px); height: clamp(28px,3.2vw,38px);
+  border-radius:50%; background:rgba(0,224,255,0.1);
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom: clamp(0.6rem,1.2vw,1rem); flex-shrink:0;
+}
+.step-icon svg { width:48%; height:48%; }
+.step h3 {
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(1.1rem,2vw,1.9rem);
+  color:var(--w); letter-spacing:0.04em; margin-bottom:0.4em; line-height:1.1;
+}
+.step p { font-size:var(--ss); color:var(--gl); line-height:1.5; position:relative; z-index:1; }
+
+/* ============================================================
+   SLIDE 5 — THE PROOF
+   ============================================================ */
+#s5 { justify-content:center; align-items:center; text-align:center; }
+.s5-pre {
+  font-family:'Space Mono',monospace; font-size:var(--ss);
+  color:var(--g); letter-spacing:0.22em; text-transform:uppercase;
+  margin-bottom:clamp(0.3rem,.8vw,.6rem); position:relative; z-index:3;
+}
+.s5-counter {
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(5rem,19vw,22rem);
+  line-height:0.85; letter-spacing:-0.01em;
+  position:relative; z-index:3;
+}
+.s5-counter .dash { color:var(--c); animation: glowC 3s ease-in-out infinite; }
+.s5-cases {
+  font-size: clamp(1rem,2.5vw,2rem); color:var(--gl); font-weight:300;
+  max-width:min(480px,80vw); margin: clamp(0.5rem,1.5vw,1.2rem) auto 0;
+  position:relative; z-index:3;
+}
+.s5-pill {
+  display:inline-flex; align-items:center; gap:0.6em;
+  margin-top: clamp(0.6rem,1.5vw,1.2rem);
+  font-size:var(--bs); color:var(--gl);
+  border:1px solid var(--border); border-radius:1px;
+  padding:0.4em 1.1em; background:var(--card);
+  position:relative; z-index:3;
+}
+.s5-pill strong { color:var(--c); font-family:'Space Mono',monospace; }
+.s5-note {
+  font-family:'Space Mono',monospace; font-size:var(--ss);
+  color:var(--g); font-style:italic;
+  margin-top: clamp(0.6rem,1.2vw,1rem); position:relative; z-index:3;
+}
+
+/* ============================================================
+   SLIDE 6 — THE FLYWHEEL
+   ============================================================ */
+#s6 {}
+.s6-wrap {
+  padding:var(--p); height:100%;
+  display:flex; flex-direction:column; position:relative; z-index:3;
+}
+.s6-title { font-family:'Bebas Neue',sans-serif; font-size:var(--ts); color:var(--w); line-height:1; margin-bottom:clamp(0.2rem,.5vw,.4rem); }
+.s6-sub { font-size:var(--bs); color:var(--gl); margin-bottom: clamp(0.8rem,2vw,1.8rem); }
+.timeline {
+  display:grid; grid-template-columns:repeat(4,1fr);
+  flex:1; max-height:min(60vh,470px);
+  position:relative;
+}
+.timeline::before {
+  content:''; position:absolute;
+  top: calc(clamp(26px,3.2vw,38px)/2);
+  left: calc(clamp(26px,3.2vw,38px)/2);
+  right: calc(clamp(26px,3.2vw,38px)/2);
+  height:1px;
+  background:linear-gradient(90deg, var(--c), rgba(0,224,255,.2) 80%, transparent);
+  z-index:0;
+}
+.tl {
+  display:flex; flex-direction:column;
+  padding-right: clamp(0.5rem,2vw,1.5rem);
+}
+.tl-dot {
+  width: clamp(26px,3.2vw,38px); height: clamp(26px,3.2vw,38px);
+  border-radius:50%; border:2px solid var(--c);
+  background:var(--bg); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom: clamp(0.6rem,1.5vw,1.2rem);
+  position:relative; z-index:1;
+  animation: pulse 3s infinite;
+}
+.tl-dot-inner { width:40%; height:40%; border-radius:50%; background:var(--c); }
+.tl-ms { font-family:'Space Mono',monospace; font-size:var(--ss); color:var(--c); letter-spacing:.1em; font-weight:700; margin-bottom:.3em; }
+.tl-t { font-family:'Bebas Neue',sans-serif; font-size: clamp(1.1rem,2vw,2rem); color:var(--w); letter-spacing:.04em; line-height:1.1; margin-bottom:.4em; }
+.tl-d { font-size:var(--ss); color:var(--gl); line-height:1.45; }
+.tl-badge {
+  display:inline-block; margin-top:.5em;
+  font-family:'Space Mono',monospace; font-size:calc(var(--ss)*.82);
+  color:var(--c); border:1px solid rgba(0,224,255,.18);
+  padding:.15em .5em; background:rgba(0,224,255,.04); font-style:italic;
+}
+.s6-footer {
+  background:rgba(0,224,255,.04); border:1px solid rgba(0,224,255,.14);
+  border-radius:2px; padding: clamp(0.5rem,1.2vw,1rem);
+  font-size:var(--bs); color:var(--gl); text-align:center;
+  font-style:italic; margin-top:var(--gap);
+}
+.s6-footer strong { color:var(--w); }
+
+/* ============================================================
+   SLIDE 7 — INCENTIVES
+   ============================================================ */
+#s7 {}
+.s7-wrap {
+  padding:var(--p); height:100%;
+  display:flex; flex-direction:column; position:relative; z-index:3;
+}
+.s7-title { font-family:'Bebas Neue',sans-serif; font-size:var(--ts); color:var(--w); line-height:1; margin-bottom:clamp(0.2rem,.5vw,.4rem); }
+.s7-sub { font-size:var(--bs); color:var(--gl); margin-bottom: clamp(0.8rem,2vw,1.6rem); }
+.inc-grid {
+  display:grid; grid-template-columns:repeat(2,1fr);
+  gap:var(--gap); flex:1; max-height:min(60vh,460px);
+}
+.inc {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:2px; padding: clamp(1rem,2vw,1.8rem);
+  display:flex; flex-direction:column; position:relative; overflow:hidden;
+  transition:border-color .3s;
+}
+.inc:hover { border-color:rgba(0,224,255,.3); }
+.inc::before {
+  content:''; position:absolute; top:0; left:0; right:0;
+  height:2px; background:linear-gradient(90deg, var(--c), transparent);
+}
+.inc-bg {
+  position:absolute; bottom:0.1em; right:0.2em;
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(4rem,7vw,8rem); line-height:1;
+  color:rgba(0,224,255,.055); pointer-events:none;
+}
+.inc-pill {
+  display:inline-block; margin-bottom:.5em;
+  font-family:'Space Mono',monospace; font-size:calc(var(--ss)*.85);
+  color:var(--c); letter-spacing:.08em; text-transform:uppercase;
+  border:1px solid rgba(0,224,255,.2); padding:.15em .6em;
+  background:rgba(0,224,255,.04);
+}
+.inc-pill-dim { color:var(--gl); border-color:rgba(255,255,255,.08); background:transparent; }
+.inc-h { font-family:'Bebas Neue',sans-serif; font-size: clamp(1.3rem,2.5vw,2.3rem); color:var(--w); letter-spacing:.04em; margin-bottom:.4em; }
+.inc-p { font-size:var(--bs); color:var(--gl); line-height:1.5; position:relative; z-index:1; }
+.s7-foot { font-family:'Space Mono',monospace; font-size:var(--ss); color:var(--g); text-align:center; margin-top:var(--gap); font-style:italic; }
+
+/* ============================================================
+   SLIDE 8 — THE MATH
+   ============================================================ */
+#s8 { justify-content:center; align-items:center; text-align:center; }
+.s8-bg {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(10rem,30vw,38rem); line-height:1;
+  color:rgba(0,224,255,.02); pointer-events:none; user-select:none; z-index:0;
+}
+.s8-pre { font-family:'Space Mono',monospace; font-size:var(--ss); color:var(--g); letter-spacing:.2em; text-transform:uppercase; margin-bottom:clamp(.3rem,.8vw,.5rem); position:relative; z-index:3; }
+.s8-eq { position:relative; z-index:3; margin-bottom: clamp(.8rem,2vw,1.8rem); }
+.s8-spend { font-family:'Bebas Neue',sans-serif; font-size: clamp(2rem,5.5vw,7rem); color:rgba(255,255,255,.3); line-height:.9; }
+.s8-arrow { font-family:'Bebas Neue',sans-serif; font-size: clamp(1.5rem,3.5vw,5rem); color:var(--gl); display:block; line-height:1; }
+.s8-earn  { font-family:'Bebas Neue',sans-serif; font-size: clamp(3rem,9vw,12rem); color:var(--c); line-height:.9; letter-spacing:-.02em; animation:glowC 3s ease-in-out infinite; }
+.roi-table {
+  display:grid; grid-template-columns:1fr 1px 1fr;
+  max-width:min(680px,90vw); width:100%;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:2px; padding: clamp(1rem,2vw,1.8rem);
+  position:relative; z-index:3;
+}
+.roi-div { background:var(--border); margin: 0 clamp(1rem,2vw,2rem); }
+.roi-col { display:flex; flex-direction:column; gap:.35em; }
+.roi-ct { font-family:'Space Mono',monospace; font-size:var(--ss); color:var(--g); letter-spacing:.1em; text-transform:uppercase; margin-bottom:.3em; }
+.roi-row { display:flex; justify-content:space-between; align-items:baseline; gap:1em; padding:.3em 0; border-bottom:1px solid rgba(255,255,255,.04); }
+.roi-row:last-child { border:none; }
+.roi-row.tot { border-top:1px solid var(--border) !important; border-bottom:none !important; padding-top:.5em !important; margin-top:.25em; }
+.roi-row.tot .roi-l { color:var(--w); font-weight:600; }
+.roi-row.tot .roi-v { color:var(--c); }
+.roi-l { font-size:var(--ss); color:var(--gl); text-align:left; }
+.roi-v { font-family:'Space Mono',monospace; font-size:var(--ss); color:var(--w); font-weight:700; }
+.roi-ret { font-family:'Bebas Neue',sans-serif; font-size: clamp(2rem,4vw,4.5rem); color:var(--c); letter-spacing:.04em; margin-top:.2em; animation:glowC 3s ease-in-out infinite; }
+.s8-foot { font-family:'Space Mono',monospace; font-size:calc(var(--ss)*.85); color:var(--g); font-style:italic; margin-top: clamp(.5rem,1.2vw,1rem); position:relative; z-index:3; }
+
+/* ============================================================
+   SLIDE 9 — TRACKING
+   ============================================================ */
+#s9 {}
+.s9-wrap {
+  padding:var(--p); height:100%;
+  display:flex; flex-direction:column; position:relative; z-index:3;
+}
+.s9-title { font-family:'Bebas Neue',sans-serif; font-size:var(--ts); color:var(--w); line-height:1; margin-bottom:clamp(.2rem,.5vw,.4rem); }
+.s9-sub { font-size:var(--bs); color:var(--gl); margin-bottom: clamp(.8rem,2vw,1.6rem); }
+.track-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap: clamp(1.5rem,3.5vw,4rem); flex:1; max-height:min(62vh,480px);
+}
+.track-col {}
+.track-t { font-family:'Bebas Neue',sans-serif; font-size: clamp(1.2rem,2.5vw,2.3rem); color:var(--w); letter-spacing:.04em; margin-bottom:.5em; padding-bottom:.4em; border-bottom:1px solid var(--border); }
+.track-items { display:flex; flex-direction:column; gap: clamp(.35rem,.8vh,.7rem); }
+.track-item {
+  display:flex; align-items:flex-start; gap:.7em;
+  font-size:var(--bs); color:var(--gl); line-height:1.45;
+}
+.track-item::before { content:'→'; color:var(--c); flex-shrink:0; font-family:'Space Mono',monospace; font-size:.9em; margin-top:.05em; }
+
+/* ============================================================
+   SLIDE 10 — PRICING
+   ============================================================ */
+#s10 {}
+.s10-wrap {
+  padding:var(--p); height:100%;
+  display:flex; flex-direction:column; position:relative; z-index:3;
+}
+.s10-title { font-family:'Bebas Neue',sans-serif; font-size:var(--ts); color:var(--w); line-height:1; margin-bottom:clamp(.2rem,.5vw,.4rem); }
+.s10-sub { font-size:var(--bs); color:var(--gl); margin-bottom: clamp(.8rem,2vw,1.6rem); }
+.price-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap: clamp(1.5rem,3vw,3rem); align-items:start;
+  flex:1; max-height:min(58vh,440px);
+}
+.pc {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:2px; padding: clamp(1.2rem,2.5vw,2.5rem);
+  display:flex; flex-direction:column; position:relative; overflow:hidden;
+  transition:border-color .3s;
+}
+.pc:hover { border-color:rgba(0,224,255,.3); }
+.pc::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg, var(--c), transparent); }
+.pc-tier { font-family:'Space Mono',monospace; font-size:var(--ss); color:var(--gl); letter-spacing:.1em; margin-bottom:.6em; text-transform:uppercase; }
+.pc-price { font-family:'Bebas Neue',sans-serif; font-size: clamp(3.5rem,7vw,9rem); line-height:.9; color:var(--c); letter-spacing:-.02em; }
+.pc-per { font-family:'Space Mono',monospace; font-size:var(--ss); color:var(--g); margin-bottom: clamp(.8rem,1.5vw,1.2rem); }
+.pc-items { display:flex; flex-direction:column; gap:.35em; padding-top: clamp(.6rem,1.2vw,1rem); border-top:1px solid var(--border); }
+.pc-item { display:flex; align-items:flex-start; gap:.6em; font-size:var(--ss); color:var(--gl); }
+.pc-item::before { content:'✓'; color:var(--c); flex-shrink:0; font-size:.85em; margin-top:.1em; }
+.price-cta {
+  font-size:var(--bs); font-weight:700; color:var(--w);
+  text-align:center; margin-top: clamp(.8rem,2vw,1.5rem);
+  padding: clamp(.6rem,1.2vw,1rem);
+  background:rgba(0,224,255,.05); border:1px solid rgba(0,224,255,.2);
+  border-radius:2px;
+}
+
+/* ============================================================
+   SLIDE 11 — GET STARTED
+   ============================================================ */
+#s11 { justify-content:center; align-items:center; text-align:center; }
+.s11-logo { margin-bottom: clamp(.5rem,1.5vw,1.2rem); animation:float 4s ease-in-out infinite; }
+.s11-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size: clamp(2.5rem,7.5vw,10rem);
+  line-height:.88; letter-spacing:.015em;
+  margin-bottom: clamp(.6rem,1.8vw,1.5rem);
+}
+.s11-title .hi { color:var(--c); animation:glowC 4s ease-in-out infinite; }
+.week-grid {
+  display:grid; grid-template-columns:repeat(3,1fr);
+  gap:var(--gap); max-width:min(880px,90vw); width:100%;
+  margin-bottom: clamp(.8rem,2vw,1.5rem);
+}
+.wc {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:2px; padding: clamp(.8rem,1.8vw,1.5rem); text-align:left;
+  position:relative; overflow:hidden;
+  transition:border-color .3s, transform .3s;
+}
+.wc:hover { border-color:rgba(0,224,255,.3); transform:translateY(-3px); }
+.wc::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--c),transparent); }
+.wc-wk { font-family:'Space Mono',monospace; font-size:var(--ss); color:var(--c); letter-spacing:.1em; margin-bottom:.3em; }
+.wc-t  { font-family:'Bebas Neue',sans-serif; font-size: clamp(1.1rem,2vw,1.8rem); color:var(--w); letter-spacing:.04em; margin-bottom:.3em; }
+.wc-d  { font-size:var(--ss); color:var(--gl); line-height:1.45; }
+.s11-tag {
+  font-family:'Space Mono',monospace; font-size:var(--ss);
+  color:var(--g); letter-spacing:.12em; text-transform:uppercase;
+}
+.s11-tag span { color:var(--c); }
+
+/* ============================================================
+   EDIT MODE
+   ============================================================ */
+.et {
+  position:fixed; top:0; left:0; width:56px; height:56px;
+  z-index:9500; cursor:pointer;
+}
+.eb {
+  position:fixed; top:1rem; left:1rem; z-index:9600;
+  background:var(--c); color:#000; font-family:'Space Mono',monospace;
+  font-size:.62rem; font-weight:700; padding:.35em .85em;
+  border-radius:1px; cursor:pointer; letter-spacing:.07em; text-transform:uppercase;
+  display:none; align-items:center; gap:.4em;
+}
+.eb.on { display:flex; }
+body.ed [contenteditable] { outline:1px dashed rgba(0,224,255,.35); cursor:text; border-radius:2px; }
+body.ed [contenteditable]:focus { outline:1px solid var(--c); background:rgba(0,224,255,.04); }
+.toast {
+  position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%);
+  background:var(--card); border:1px solid var(--c); color:var(--w);
+  font-family:'Space Mono',monospace; font-size:.62rem; padding:.5em 1.2em;
+  letter-spacing:.08em; text-transform:uppercase; border-radius:1px;
+  z-index:9700; display:none; align-items:center; gap:.5em;
+}
+.toast.on { display:flex; }
+.toast::before { content:'✓'; color:var(--c); }
+</style>
+</head>
+<body>
+
+<div id="bar"></div>
+<nav class="nav-dots" id="nav">
+  <a href="#s1"  class="active"></a>
+  <a href="#s2"></a><a href="#s3"></a><a href="#s4"></a>
+  <a href="#s5"></a><a href="#s6"></a><a href="#s7"></a>
+  <a href="#s8"></a><a href="#s9"></a><a href="#s10"></a>
+  <a href="#s11"></a>
+</nav>
+<div class="et" id="et"></div>
+<div class="eb" id="eb">EDITING — ⌘S TO SAVE</div>
+<div class="toast" id="toast">Saved</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 1 — THE HOOK
+     ═══════════════════════════════════════════════ -->
+<section class="slide gb gbv" id="s1">
+  <div class="scan"></div>
+  <div class="ambient"></div>
+
+  <div class="corner-badge rev r1">
+    <svg width="clamp(18px,2.5vw,26px)" viewBox="0 0 40 36" fill="none">
+      <polyline points="20,2 38,34 2,34" stroke="#00e0ff" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+      <polyline points="20,10 32,34 8,34" stroke="#4dd0f0" stroke-width="1.8" stroke-linejoin="round" fill="none"/>
+    </svg>
+    <span class="apx-name"><b>APX</b> LABS // FCR BOOSTER PROGRAM</span>
+  </div>
+
+  <div style="position:relative; z-index:3;">
+    <p class="s1-pretext rev r1">THE UNTAPPED OPPORTUNITY SITTING IN YOUR CRM</p>
+    <h1 class="s1-hero rev r2">
+      <span class="dim" contenteditable="false">THE MONEY IS</span>
+      <span class="gt lit" data-g="ALREADY THERE." contenteditable="false">ALREADY THERE.</span>
+    </h1>
+    <div class="s1-divider rev r3"></div>
+    <p class="s1-sub rev r4" contenteditable="false">Your past clients are sitting in your database right now. They trust you. They know people. And no one is talking to them.</p>
+  </div>
+
+  <div class="s1-scroll rev r5">
+    <span>SCROLL</span>
+    <div class="s1-arrow"></div>
+  </div>
+  <span class="sn">01 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 2 — THE PROBLEM
+     ═══════════════════════════════════════════════ -->
+<section class="slide" id="s2">
+  <div class="scan scan-o"></div>
+  <span class="ghost" style="color:rgba(255,77,0,0.018);">02</span>
+  <div class="bot-line"></div>
+
+  <div class="s2-grid">
+    <div>
+      <div class="rev r1" style="margin-bottom:clamp(.6rem,1.5vw,1.2rem);">
+        <span class="tag tag-o">THE PROBLEM</span>
+      </div>
+      <h2 class="s2-hero rev r2">
+        <span class="dim" contenteditable="false">EVERY<br>CLOSED CASE.</span><br>
+        <span class="gone" contenteditable="false">GONE FOREVER.</span>
+      </h2>
+    </div>
+    <div class="s2-facts">
+      <div class="s2-fact rev r3">
+        <div class="s2-fn">01 —</div>
+        <p class="s2-ft" contenteditable="false">Every settled case is a person who <strong>trusted you, hired you, and had a positive outcome.</strong> They're your strongest potential advocates.</p>
+      </div>
+      <div class="s2-fact rev r4">
+        <div class="s2-fn">02 —</div>
+        <p class="s2-ft" contenteditable="false">Most firms close a case and <strong>never contact that client again.</strong> That relationship — and its referral potential — goes permanently dormant.</p>
+      </div>
+      <div class="s2-fact rev r5">
+        <div class="s2-fn">03 —</div>
+        <p class="s2-ft" contenteditable="false">While you're spending thousands on ads fighting for cold traffic, <strong>your most reliable referral source is collecting dust</strong> in your own database.</p>
+      </div>
+    </div>
+  </div>
+  <span class="sn">02 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 3 — $0 BIG MOMENT
+     ═══════════════════════════════════════════════ -->
+<section class="slide" id="s3">
+  <div class="scan"></div>
+  <div class="s3-bg" aria-hidden="true">$0</div>
+  <div class="s3-mega rev r2" contenteditable="false">$0</div>
+  <p class="s3-label rev r3" contenteditable="false"><strong>acquisition cost</strong> for a former client referral.<br>No ads. No bidding wars. No cold traffic.</p>
+  <p class="s3-mono rev r4" contenteditable="false">// They already trust you. That's the competitive moat most firms pay thousands to buy.</p>
+  <span class="sn">03 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 4 — THE MACHINE (HOW IT WORKS)
+     ═══════════════════════════════════════════════ -->
+<section class="slide gb gbv" id="s4">
+  <div class="scan"></div>
+  <span class="ghost">04</span>
+  <div class="s4-wrap">
+    <div class="s4-hd">
+      <span class="tag rev r1">THE SYSTEM</span>
+      <h2 class="s4-title rev r2" contenteditable="false">HOW THE MACHINE WORKS</h2>
+      <div class="aline rev r2" style="max-width:200px; margin-bottom:clamp(.3rem,.8vw,.6rem);"></div>
+      <p class="s4-sub rev r3" contenteditable="false">A done-for-you system that generates cases on autopilot — month after month.</p>
+    </div>
+    <div class="steps">
+      <div class="step rev r3">
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00e0ff" stroke-width="2" stroke-linecap="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+          </svg>
+        </div>
+        <h3 contenteditable="false">BUILD THE DATABASE</h3>
+        <p contenteditable="false">We comb your CRM to compile a complete, verified database of former clients with accurate contact information.</p>
+        <div class="step-n">1</div>
+      </div>
+      <div class="step rev r4">
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00e0ff" stroke-width="2" stroke-linecap="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+        </div>
+        <h3 contenteditable="false">LAUNCH MONTHLY CAMPAIGNS</h3>
+        <p contenteditable="false">Monthly emails, texts, birthday greetings, holiday messages — warm and personal, keeping your firm top of mind all year.</p>
+        <div class="step-n">2</div>
+      </div>
+      <div class="step rev r5">
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00e0ff" stroke-width="2" stroke-linecap="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <h3 contenteditable="false">REFERRALS COME IN</h3>
+        <p contenteditable="false">Former clients who know someone injured think of you first. A built-in incentive program gives them a reason to act now, not later.</p>
+        <div class="step-n">3</div>
+      </div>
+      <div class="step rev r6">
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00e0ff" stroke-width="2" stroke-linecap="round">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+            <polyline points="17 6 23 6 23 12"/>
+          </svg>
+        </div>
+        <h3 contenteditable="false">THE DATABASE COMPOUNDS</h3>
+        <p contenteditable="false">Every new signed case feeds back in after closing. The system self-builds. More contacts, more referrals, every single month.</p>
+        <div class="step-n">4</div>
+      </div>
+    </div>
+  </div>
+  <span class="sn">04 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 5 — THE PROOF (counter animation)
+     ═══════════════════════════════════════════════ -->
+<section class="slide" id="s5">
+  <div class="scan"></div>
+  <span class="ghost" style="font-size:clamp(6rem,22vw,26rem);">5-15</span>
+  <p class="s5-pre rev r1">HISTORICAL RESULTS — PER MONTH</p>
+  <div class="s5-counter rev r2">
+    <span id="clo">5</span><span class="dash"> — </span><span id="chi">15</span>
+  </div>
+  <p class="s5-cases rev r3" contenteditable="false">signed cases per month from former client referrals alone</p>
+  <div class="s5-pill rev r4" contenteditable="false">
+    At <strong>~$7,000</strong> average fee, even a modest lift in referrals moves the needle significantly.
+  </div>
+  <p class="s5-note rev r5" contenteditable="false">*Results based on a database of approximately 2,000 contacts</p>
+  <span class="sn">05 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 6 — THE FLYWHEEL
+     ═══════════════════════════════════════════════ -->
+<section class="slide" id="s6">
+  <div class="scan"></div>
+  <span class="ghost">06</span>
+  <div class="s6-wrap">
+    <span class="tag rev r1">THE FLYWHEEL</span>
+    <h2 class="s6-title rev r2" contenteditable="false">A MACHINE THAT BUILDS ON ITSELF</h2>
+    <div class="aline rev r2" style="max-width:220px; margin-bottom:clamp(.3rem,.8vw,.6rem);"></div>
+    <p class="s6-sub rev r3" contenteditable="false">This isn't a one-time campaign. It's infrastructure that gets more valuable every month.</p>
+    <div class="timeline rev r3">
+      <div class="tl">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <p class="tl-ms" contenteditable="false">MONTH 1</p>
+        <p class="tl-t" contenteditable="false">IGNITION</p>
+        <p class="tl-d" contenteditable="false">Database built. First campaign deployed to your full list of existing former clients.</p>
+        <span class="tl-badge" contenteditable="false">~400–1,000 contacts</span>
+      </div>
+      <div class="tl">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <p class="tl-ms" contenteditable="false">MONTH 6</p>
+        <p class="tl-t" contenteditable="false">MOMENTUM</p>
+        <p class="tl-d" contenteditable="false">New clients from the past 6 months added. Referral volume starts building consistently.</p>
+        <span class="tl-badge" contenteditable="false">Growing database</span>
+      </div>
+      <div class="tl">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <p class="tl-ms" contenteditable="false">YEAR 1</p>
+        <p class="tl-t" contenteditable="false">PIPELINE</p>
+        <p class="tl-d" contenteditable="false">A full year of closed cases feeding the system. Referrals are now a predictable, reliable pipeline.</p>
+        <span class="tl-badge" contenteditable="false">Compounding returns</span>
+      </div>
+      <div class="tl">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <p class="tl-ms" contenteditable="false">YEAR 2+</p>
+        <p class="tl-t" contenteditable="false">ENGINE</p>
+        <p class="tl-d" contenteditable="false">Hundreds more contacts. Every case you sign today becomes a future referral source tomorrow.</p>
+        <span class="tl-badge" contenteditable="false">Self-sustaining</span>
+      </div>
+    </div>
+    <div class="s6-footer rev r5" contenteditable="false">The database you build is <strong>yours</strong> — an asset that belongs to your firm, not a rented audience.</div>
+  </div>
+  <span class="sn">06 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 7 — INCENTIVE OPTIONS
+     ═══════════════════════════════════════════════ -->
+<section class="slide gb gbv" id="s7">
+  <div class="scan"></div>
+  <span class="ghost">07</span>
+  <div class="s7-wrap">
+    <span class="tag rev r1">INCENTIVE PROGRAM</span>
+    <h2 class="s7-title rev r2" contenteditable="false">GIVE THEM A REASON TO ACT</h2>
+    <div class="aline rev r2" style="max-width:220px; margin-bottom:clamp(.3rem,.8vw,.6rem);"></div>
+    <p class="s7-sub rev r3" contenteditable="false">A small incentive turns a passive former client into an active referral source. Options to consider:</p>
+    <div class="inc-grid">
+      <div class="inc rev r3">
+        <span class="inc-pill">MOST POPULAR</span>
+        <div class="inc-h" contenteditable="false">CASH BONUS</div>
+        <p class="inc-p" contenteditable="false">$200–$500 per signed referral. Simple, direct, and highly motivating. Most firms see the strongest response rates with cash incentives.</p>
+        <div class="inc-bg">$</div>
+      </div>
+      <div class="inc rev r4">
+        <span class="inc-pill inc-pill-dim">GIFT OPTION</span>
+        <div class="inc-h" contenteditable="false">GIFT CARDS</div>
+        <p class="inc-p" contenteditable="false">Visa, Amazon, or restaurant cards. Feels like a gift rather than a transaction — great for maintaining a warm, personal connection.</p>
+        <div class="inc-bg">♦</div>
+      </div>
+      <div class="inc rev r4">
+        <span class="inc-pill inc-pill-dim">COMMUNITY</span>
+        <div class="inc-h" contenteditable="false">CHARITABLE DONATION</div>
+        <p class="inc-p" contenteditable="false">Donate to a charity of their choice in their name. Appeals to clients who value giving back and reinforces your firm's community values.</p>
+        <div class="inc-bg">♡</div>
+      </div>
+      <div class="inc rev r5">
+        <span class="inc-pill">POWER MOVE</span>
+        <div class="inc-h" contenteditable="false">TIERED REWARDS</div>
+        <p class="inc-p" contenteditable="false">$300 first, $400 second, $500 third referral. Structurally encourages repeat referrals from your most active advocates.</p>
+        <div class="inc-bg">↑</div>
+      </div>
+    </div>
+    <p class="s7-foot rev r5" contenteditable="false">// The right incentive depends on your firm's brand and client base. All options can be tested and adjusted over time.</p>
+  </div>
+  <span class="sn">07 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 8 — THE MATH (8.7× ROI)
+     ═══════════════════════════════════════════════ -->
+<section class="slide" id="s8">
+  <div class="scan"></div>
+  <div class="s8-bg" aria-hidden="true">8.7×</div>
+  <p class="s8-pre rev r1">EXAMPLE: 5 SIGNED CASES IN ONE MONTH</p>
+  <div class="s8-eq rev r2">
+    <div class="s8-spend" contenteditable="false">SPEND $4,000</div>
+    <div class="s8-arrow" contenteditable="false">↓</div>
+    <div class="s8-earn" contenteditable="false">MAKE $35,000</div>
+  </div>
+  <div class="roi-table rev r3">
+    <div class="roi-col">
+      <div class="roi-ct">YOUR COST</div>
+      <div class="roi-row"><span class="roi-l" contenteditable="false">Program fee</span><span class="roi-v" contenteditable="false">$2,500</span></div>
+      <div class="roi-row"><span class="roi-l" contenteditable="false">Incentives (5 × $300)</span><span class="roi-v" contenteditable="false">$1,500</span></div>
+      <div class="roi-row tot"><span class="roi-l" contenteditable="false">Total investment</span><span class="roi-v" contenteditable="false">$4,000</span></div>
+    </div>
+    <div class="roi-div"></div>
+    <div class="roi-col">
+      <div class="roi-ct">YOUR REVENUE</div>
+      <div class="roi-row"><span class="roi-l" contenteditable="false">5 cases × $7,000 avg fee</span><span class="roi-v"></span></div>
+      <div class="roi-row tot"><span class="roi-l" contenteditable="false">Total revenue</span><span class="roi-v" contenteditable="false">$35,000</span></div>
+      <div class="roi-ret" contenteditable="false">8.7× RETURN</div>
+    </div>
+  </div>
+  <p class="s8-foot rev r4" contenteditable="false">// Even at just 2 extra cases per month, the program more than covers its own cost.</p>
+  <span class="sn">08 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 9 — TRACKING
+     ═══════════════════════════════════════════════ -->
+<section class="slide" id="s9">
+  <div class="scan"></div>
+  <span class="ghost">09</span>
+  <div class="s9-wrap">
+    <span class="tag rev r1">MEASUREMENT</span>
+    <h2 class="s9-title rev r2" contenteditable="false">TRACKING & MEASUREMENT</h2>
+    <div class="aline rev r2" style="max-width:220px; margin-bottom:clamp(.3rem,.8vw,.6rem);"></div>
+    <p class="s9-sub rev r3" contenteditable="false">Because this program supercharges an existing referral process, tracking uses a practical, multi-layered approach.</p>
+    <div class="track-grid">
+      <div class="track-col rev r4">
+        <div class="track-t" contenteditable="false">DIRECT TRACKING</div>
+        <div class="track-items">
+          <div class="track-item" contenteditable="false">Text responses through a dedicated program tracking number</div>
+          <div class="track-item" contenteditable="false">Inbound calls to the program's dedicated line</div>
+          <div class="track-item" contenteditable="false">Referral form submissions from email campaigns</div>
+          <div class="track-item" contenteditable="false">Clients who name the incentive program when they call in</div>
+        </div>
+      </div>
+      <div class="track-col rev r5">
+        <div class="track-t" contenteditable="false">THE REAL TEST</div>
+        <div class="track-items">
+          <div class="track-item" contenteditable="false">Compare former client referrals month-over-month vs. prior years</div>
+          <div class="track-item" contenteditable="false">Track total signed cases from former client referrals before and after launch</div>
+          <div class="track-item" contenteditable="false">Even small, consistent increases compound significantly over time</div>
+          <div class="track-item" contenteditable="false">Goal: referrals become a steady, predictable pipeline — not a lucky streak</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="sn">09 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 10 — PRICING
+     ═══════════════════════════════════════════════ -->
+<section class="slide gb gbv" id="s10">
+  <div class="scan"></div>
+  <span class="ghost">10</span>
+  <div class="s10-wrap">
+    <span class="tag rev r1">INVESTMENT</span>
+    <h2 class="s10-title rev r2" contenteditable="false">SIMPLE, FLAT-RATE PRICING</h2>
+    <div class="aline rev r2" style="max-width:220px; margin-bottom:clamp(.3rem,.8vw,.6rem);"></div>
+    <p class="s10-sub rev r3" contenteditable="false">No setup fees. No long-term contracts. Priced by database size.</p>
+    <div class="price-grid">
+      <div class="pc rev r4">
+        <div class="pc-tier" contenteditable="false">UP TO 1,500 CONTACTS</div>
+        <div class="pc-price" contenteditable="false">$2,500</div>
+        <div class="pc-per" contenteditable="false">/MONTH</div>
+        <div class="pc-items">
+          <div class="pc-item" contenteditable="false">Database buildout & ongoing management</div>
+          <div class="pc-item" contenteditable="false">Monthly email + SMS campaigns</div>
+          <div class="pc-item" contenteditable="false">Birthday & holiday touchpoints</div>
+          <div class="pc-item" contenteditable="false">Referral tracking & optimization</div>
+        </div>
+      </div>
+      <div class="pc rev r5">
+        <div class="pc-tier" contenteditable="false">1,500 – 3,000 CONTACTS</div>
+        <div class="pc-price" contenteditable="false">$3,000</div>
+        <div class="pc-per" contenteditable="false">/MONTH</div>
+        <div class="pc-items">
+          <div class="pc-item" contenteditable="false">Database buildout & ongoing management</div>
+          <div class="pc-item" contenteditable="false">Monthly email + SMS campaigns</div>
+          <div class="pc-item" contenteditable="false">Birthday & holiday touchpoints</div>
+          <div class="pc-item" contenteditable="false">Referral tracking & optimization</div>
+        </div>
+      </div>
+    </div>
+    <div class="price-cta rev r6" contenteditable="false">No setup fee. One extra signed case covers the entire monthly cost. Everything after that is pure profit.</div>
+  </div>
+  <span class="sn">10 / 11</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 11 — GET STARTED
+     ═══════════════════════════════════════════════ -->
+<section class="slide gb gbv" id="s11">
+  <div class="scan"></div>
+  <div class="s11-logo rev r1">
+    <svg width="clamp(48px,7vw,72px)" viewBox="0 0 80 72" fill="none">
+      <polyline points="40,3 77,69 3,69" stroke="#00e0ff" stroke-width="3.5" stroke-linejoin="round" fill="none"/>
+      <polyline points="40,19 63,69 17,69" stroke="#4dd0f0" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+      <text x="40" y="57" font-family="'Bebas Neue',sans-serif" font-size="13" fill="#8ab0c8" text-anchor="middle" letter-spacing="3.5">APX LABS</text>
+    </svg>
+  </div>
+  <h2 class="s11-title rev r2">
+    LET'S BUILD<br>YOUR <span class="hi" contenteditable="false">MACHINE.</span>
+  </h2>
+  <div class="week-grid rev r3">
+    <div class="wc">
+      <div class="wc-wk" contenteditable="false">WEEK 1–2</div>
+      <div class="wc-t" contenteditable="false">DATABASE BUILDOUT</div>
+      <div class="wc-d" contenteditable="false">Former client contacts organized, verified, and loaded from your CRM.</div>
+    </div>
+    <div class="wc">
+      <div class="wc-wk" contenteditable="false">WEEK 3</div>
+      <div class="wc-t" contenteditable="false">SYSTEM SETUP</div>
+      <div class="wc-d" contenteditable="false">Campaign templates, tracking numbers, and incentive program fully configured.</div>
+    </div>
+    <div class="wc">
+      <div class="wc-wk" contenteditable="false">WEEK 4</div>
+      <div class="wc-t" contenteditable="false">FIRST CAMPAIGN LIVE</div>
+      <div class="wc-d" contenteditable="false">First email and text campaign goes out. Referrals start coming in.</div>
+    </div>
+  </div>
+  <p class="s11-tag rev r4" contenteditable="false">// APX LABS — <span>FORMER CLIENT REFERRAL BOOSTER</span> — YOUR DATABASE. YOUR ASSET. YOUR EDGE.</p>
+  <span class="sn">11 / 11</span>
+</section>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// ─── CORE SETUP ───────────────────────────────────────────────
+const slides  = [...document.querySelectorAll('.slide')];
+const dots    = [...document.querySelectorAll('.nav-dots a')];
+const bar     = document.getElementById('bar');
+let active    = 0;
+
+// ─── INTERSECTION OBSERVER ─────────────────────────────────────
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting || e.intersectionRatio < 0.5) return;
+    const i = slides.indexOf(e.target);
+    if (i === active && e.target.classList.contains('active')) return;
+    active = i;
+    slides.forEach((s,j) => s.classList.toggle('active', j===i));
+    dots.forEach((d,j) => d.classList.toggle('active', j===i));
+    bar.style.width = ((i+1)/slides.length*100)+'%';
+    if (i === 4) setTimeout(triggerCounter, 300);
+  });
+}, { threshold: 0.5 });
+
+slides.forEach(s => io.observe(s));
+slides[0].classList.add('active');
+bar.style.width = (1/slides.length*100)+'%';
+
+// ─── MOUSE GLOW EFFECT ────────────────────────────────────────
+slides.forEach(s => {
+  s.addEventListener('mousemove', e => {
+    const r = s.getBoundingClientRect();
+    s.style.setProperty('--mx', (e.clientX - r.left)+'px');
+    s.style.setProperty('--my', (e.clientY - r.top)+'px');
+  });
+});
+
+// ─── 3D CARD TILT ─────────────────────────────────────────────
+document.querySelectorAll('.step, .inc, .pc, .wc').forEach(card => {
+  card.style.transition = 'border-color .3s, background .3s, transform .25s ease';
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width  - 0.5;
+    const y = (e.clientY - r.top)  / r.height - 0.5;
+    card.style.transform = `perspective(600px) rotateY(${x*7}deg) rotateX(${-y*7}deg) translateZ(4px)`;
+  });
+  card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+});
+
+// ─── KEYBOARD NAV ──────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (document.body.classList.contains('ed') && document.activeElement?.isContentEditable) return;
+  if ((e.key === 'ArrowDown' || e.key === ' ') && active < slides.length-1) {
+    e.preventDefault(); slides[active+1].scrollIntoView({behavior:'smooth'});
+  } else if (e.key === 'ArrowUp' && active > 0) {
+    e.preventDefault(); slides[active-1].scrollIntoView({behavior:'smooth'});
+  } else if (e.key==='e'||e.key==='E') { toggleEdit(); }
+  else if ((e.ctrlKey||e.metaKey)&&e.key==='s') { e.preventDefault(); saveEdit(); }
+});
+
+// ─── DOT CLICK ────────────────────────────────────────────────
+dots.forEach((d,i) => d.addEventListener('click', e => {
+  e.preventDefault(); slides[i].scrollIntoView({behavior:'smooth'});
+}));
+
+// ─── COUNTER ANIMATION ────────────────────────────────────────
+let counterDone = false;
+function triggerCounter() {
+  if (counterDone) return;
+  counterDone = true;
+  animCount(document.getElementById('clo'), 0, 5,  900);
+  animCount(document.getElementById('chi'), 0, 15, 1100);
+}
+function animCount(el, from, to, dur) {
+  if (!el) return;
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.min((now-t0)/dur, 1);
+    const ease = 1 - Math.pow(1-p, 3);
+    el.textContent = Math.round(from + (to-from)*ease);
+    if (p < 1) requestAnimationFrame(step);
+    else el.textContent = to;
+  };
+  requestAnimationFrame(step);
+}
+
+// ─── EDIT MODE ───────────────────────────────────────────────
+const et    = document.getElementById('et');
+const eb    = document.getElementById('eb');
+const toast = document.getElementById('toast');
+let editing = false;
+let saved   = {};
+
+function toggleEdit() {
+  editing = !editing;
+  document.body.classList.toggle('ed', editing);
+  document.querySelectorAll('[contenteditable]').forEach(el => {
+    el.contentEditable = editing ? 'true' : 'false';
+  });
+  eb.classList.toggle('on', editing);
+}
+
+function saveEdit() {
+  document.querySelectorAll('[contenteditable]').forEach((el, i) => { saved[i] = el.innerHTML; });
+  window._apxSave = saved;
+  showToast();
+}
+
+function showToast() {
+  toast.classList.add('on');
+  setTimeout(() => toast.classList.remove('on'), 2200);
+}
+
+// Restore saved
+try {
+  if (window._apxSave) {
+    document.querySelectorAll('[contenteditable]').forEach((el,i) => {
+      if (window._apxSave[i]) el.innerHTML = window._apxSave[i];
+    });
+  }
+} catch(e) {}
+
+et.addEventListener('mouseenter', () => { if (!editing) toggleEdit(); });
+eb.addEventListener('click', toggleEdit);
+</script>
+</body>
+</html>
